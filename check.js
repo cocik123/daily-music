@@ -15,7 +15,7 @@ for(const[n,t]of Object.entries(M.LIB))voicing(n,M.readV(t),'기본');
 for(const s of[5,6])for(const q in M.FORM[s])for(const r of['C','F#','Bb','E','A'])voicing(r+q,M.movable(r,q,s),s+'번 줄 폼');
 const ids=new Set();
 for(const x of M.K){const e=m=>err(x.id,m);if(ids.has(x.id))e('번호 중복');ids.add(x.id);
- for(const f of['k','a','e','m','ear'])if(!x[f])e(f+' 없음');if(!x.w.length||!x.h.length)e('설명 없음');if(!x.p&&!x.tab)e('소리 없음');if(!M.RHY[x.r])e('리듬 '+x.r);if(x.note&&!M.NOTE[x.note])e('노션 번호');
+ for(const f of['k','a','z','e','m','ear'])if(!x[f])e(f+' 없음');if(!x.w.length||!x.h.length)e('설명 없음');if(!x.p&&!x.tab)e('소리 없음');if((x.z||'').length>75)e('쉬운 한 줄이 김');if(!M.RHY[x.r])e('리듬 '+x.r);if(x.note&&!M.NOTE[x.note])e('노션 번호');
  try{const k=M.parseKey(x.k),bars=x.p?M.readBars(x.p,k):[];for(const c of bars.flat())voicing(c.name,c.v,x.id);
   for(const c of M.readBars(x.mp||x.p||'C | F | G | C',k).flat())voicing(c.name,c.v,x.id+' 만들기');
   if(x.tab){let i=0;for(const b of x.tab.split('|')){i++;const n=M.readTab(b.trim()).len;if(n!=8)e(`${i}마디 길이 ${n}`)}if(bars.length&&bars.length!=i)e('가락과 코드의 마디 수')

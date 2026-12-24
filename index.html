@@ -32,6 +32,7 @@ button,select{font:inherit;font-weight:500;color:inherit;min-height:44px;border:
 .tones{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;margin:6px 0;font-size:15px}.tones small{margin-right:9px}
 .dias{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:5px;margin:4px 0 6px}.dias button{padding:3px 2px;line-height:1.1}.dias svg{display:block;width:100%;max-width:92px;margin:auto}
 svg text{font-family:"Noto Sans KR","Malgun Gothic",sans-serif;text-anchor:middle;dominant-baseline:central;fill:currentColor}
+.dias.big{grid-template-columns:repeat(2,1fr)}.dias.big svg{max-width:150px}.dias.big b{font-size:19px}.easy{font-size:18px;font-weight:700;line-height:1.5;margin:8px 0}.why{border:0}.why summary{padding:10px 0;font-size:15px}.ch.plain b{font-size:22px}
 .tab{display:block;width:100%;margin:2px 0}.tab .hit{fill:var(--mark);font-weight:700}
 .fb{display:block;width:100%;margin:6px 0;border-radius:8px;background:var(--wood);touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer}
 .opts{display:grid;gap:6px;margin:6px 0}
@@ -53,7 +54,7 @@ summary{padding:12px 0;font-size:17px;font-weight:700;cursor:pointer}details{bor
 <main id="app"></main>
 <dialog id="sheet" aria-label="설정"></dialog>
 <nav aria-label="메뉴"><div><button data-v="feed">이어서</button><button data-v="song">작곡</button><button data-v="neck">지판</button><button data-v="all">전체</button><button data-v="help">도움말</button></div></nav>
-<script src="theory.js?v=2"></script><script src="audio.js?v=2"></script><script src="data.js?v=2"></script>
+<script src="theory.js?v=3"></script><script src="audio.js?v=3"></script><script src="data.js?v=3"></script>
 <script>{
 const $=i=>document.getElementById(i),app=$('app'),box=$('sheet'),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -95,16 +96,17 @@ const neck=(a,b,label,strs=[1,2,3,4,5,6])=>{const n=b-a+1,W=Math.max(54,600/n),C
  return`<svg class="fb" data-a="${a}" data-w="${n}" data-h="${H}" viewBox="0 0 ${w} ${B+14}" role="img" aria-label="기타 지판 ${a}프렛부터 ${b}프렛까지">${s}</svg>`};
 const scaleBoard=(root,kind,a,b,deg,hot)=>{const ds=SCALE[kind]?SCALE[kind].split(' '):QUAL[kind].split(' '),m=new Map(ds.map(d=>[pc(noteAt(root,d)),d]));return neck(a,b,x=>{const d=m.get(mod(x));if(!d)return;const on=!hot||hot.includes(mod(x));return{t:nice(deg?d:noteAt(root,d)),c:!on?'color-mix(in srgb,var(--sub) 45%,var(--wood))':d=='1'?'var(--mark)':hot?'var(--T)':'var(--ink)'}})};
 // ---- 카드
-const chord=(c,i,j)=>`<button class="ch snd ${c.fn}${c.name.length>5||j!=null&&c.name.length>3?' long':''}" data-ch="${i}-${j||0}" aria-label="${c.name} ${NAME[c.fn]}"><b>${nice(c.name)}</b><span>${c.ro}</span><span>${NAME[c.fn]}</span></button>`;
+const chord=(c,i,j,easy)=>`<button class="ch snd ${easy?'plain':c.fn}${c.name.length>5||j!=null&&c.name.length>3?' long':''}" data-ch="${i}-${j||0}" aria-label="${c.name}${easy?'':' '+NAME[c.fn]}"><b>${nice(c.name)}</b>${easy?'':`<span>${c.ro}</span><span>${NAME[c.fn]}</span>`}</button>`;
 const prog=x=>x._b??=x.p?readBars(x.p,parseKey(x.k)):[],tabOf=x=>x._t??=x.tab?readTab(x.tab):null;
-const hero=x=>`${x.p?`<div class="bars">${prog(x).map((b,i)=>`<div class="bar">${b.map((c,j)=>chord(c,i,b.length>1?j:null)).join('')}</div>`).join('')}</div>`:''}${x.tab?tabSvg(tabOf(x)):''}`;
+const hero=x=>`${x.p?`<div class="bars">${prog(x).map((b,i)=>`<div class="bar">${b.map((c,j)=>chord(c,i,b.length>1?j:null,!x.g)).join('')}</div>`).join('')}</div>`:''}${x.tab?tabSvg(tabOf(x)):''}`;
 const tempo=x=>Math.round((x?x.bpm:80)*S.rate);
 const playRow=x=>`<div class="row play"><button class="snd" data-play>▶ 듣기</button><button class="snd" data-back>박자만 두고 내가 치기</button><button class="set" data-set aria-haspopup="dialog" aria-label="빠르기와 리듬">♩${tempo(x)}</button></div>`;
-const PANES=['원리','손','귀','만들기'];
+// 까닭은 접어 둔다. 한 번 펼치면 다음 카드에서도 펼친 채로 둔다(이론이 궁금한 날과 치기만 하고 싶은 날이 다르다)
+let why=false;const PANES=['알기','손','귀','만들기'];
 const uniq=x=>[...new Map(prog(x).flat().map(c=>[c.name+c.v.f,c])).values()];
 const panel=x=>{if(pane==0){const u=[...new Map(uniq(x).map(c=>[c.name,c])).values()],n=NOTE[x.note];
-  return x.w.map(t=>`<p>${t}</p>`).join('')+(u.length&&u.length<5?`<div class="tones">${u.map(c=>`<b class="${c.fn}">${nice(c.name)}</b><span>${c.notes.map((t,i)=>`${nice(t)}<small> ${nice(c.degs[i])}</small>`).join('')}</span>`).join('')}</div>`:'')+`<p><small>${x.e}</small></p>${n?`<a class="link" href="https://app.notion.com/p/${n[1]}" target="_blank" rel="noopener">노션 이론 ${String(x.note).padStart(2,'0')} · ${n[0]}</a>`:''}`}
- if(pane==1)return x.h.map(t=>`<p>${t}</p>`).join('')+(x.p?`<div class="dias">${uniq(x).map((c,i)=>`<button class="snd" data-v="${i}" aria-label="${c.name} 운지"><b>${nice(c.name)}</b>${dia(c.v)}</button>`).join('')}</div>`:'')+(x.b?(([s,r])=>scaleBoard(...s.split(' '),...r.split('-').map(Number)))(x.b.split('|')):'')+(x.t?find(x):'');
+  return`<p class="easy">${nice(x.z).replace(/♭(?=[a-z])/g,'b')}</p><details class="why"${why?' open':''}><summary>왜 그런지 보기</summary>`+x.w.map(t=>`<p>${t}</p>`).join('')+(x.g&&u.length&&u.length<5?`<div class="tones">${u.map(c=>`<b class="${c.fn}">${nice(c.name)}</b><span>${c.notes.map((t,i)=>`${nice(t)}<small> ${nice(c.degs[i])}</small>`).join('')}</span>`).join('')}</div>`:'')+`<p><small>${x.e}</small></p>${n?`<a class="link" href="https://app.notion.com/p/${n[1]}" target="_blank" rel="noopener">노션 이론 ${String(x.note).padStart(2,'0')} · ${n[0]}</a>`:''}</details>`}
+ if(pane==1)return x.h.map(t=>`<p>${t}</p>`).join('')+(x.p?`<div class="dias${x.g?'':' big'}">${uniq(x).map((c,i)=>`<button class="snd" data-v="${i}" aria-label="${c.name} 운지"><b>${nice(c.name)}</b>${dia(c.v)}</button>`).join('')}</div>`:'')+(x.b?(([s,r])=>scaleBoard(...s.split(' '),...r.split('-').map(Number)))(x.b.split('|')):'')+(x.t?find(x):'');
  if(pane==2)return earHtml(x);
  return`<p>${x.m}</p><div class="row"><button class="go" data-make>작곡 화면에서 만들기</button></div><p><small>코드가 미리 깔려 있어요. 바꾸고 가락을 얹으면 바로 들을 수 있어요.</small></p>`};
 // 지판에서 찾기: 누르면 그 음이 나고, 맞으면 남는다
@@ -123,7 +125,7 @@ const songs=()=>Object.values(S.songs).filter(s=>!s.del).sort((a,b)=>b.t-a.t),so
 let sel=0,slot=0,sev=false,more=false;
 const touch=s=>{s.t=Date.now();S.songs[s.id]=s;local()};
 const bare=t=>t.replace(/[=~@]\S*/g,'');// 카드의 진행에서 역할과 운지 표시를 떼고 코드 이름만 남긴다
-const make=(name,k,p,bpm,r,from)=>{let bars=p.split('|').map(b=>({c:b.trim().split(/\s+/).map(bare),n:Array(8).fill(null)}));while(bars.length<4)bars=bars.concat(structuredClone(bars));const s={id:'c'+Date.now().toString(36),name,k,bpm,r,bars,from};S.sid=s.id;sel=slot=0;sev=/7/.test(p);touch(s);return s};
+const make=(name,k,p,bpm,r,from)=>{let bars=p.split('|').map(b=>({c:b.trim().split(/\s+/).map(bare),n:Array(8).fill(null)}));while(bars.length<4)bars=bars.concat(structuredClone(bars));const s={id:'c'+Date.now().toString(36),name,k,bpm,r,bars,from};S.sid=s.id;sel=slot=0;sev=/7/.test(p);more=more||sev;touch(s);return s};
 const barsOf=s=>readBars(s.bars.map(b=>b.c.join(' ')).join('|'),parseKey(s.k));
 // 가락을 TAB으로: 잡을 수 있는 자리 가운데 앞 음과 손이 가장 가까운 곳, 되도록 낮은 프렛
 const tabify=(s,from=0,to=s.bars.length)=>{const ev=[];let h=2;for(let i=from;i<to;i++)s.bars[i].n.forEach((m,c)=>{if(m==null)return;const o=OPEN.map((x,j)=>({s:6-j,k:'',f:m-x,m})).filter(x=>x.f>=0&&x.f<23).sort((a,b)=>Math.abs(a.f-h)+a.f*.6-Math.abs(b.f-h)-b.f*.6)[0];if(!o)return;if(o.f)h=o.f;ev.push({t:(i-from)*8+c,len:1,n:[o]})});return{ev,len:(to-from)*8,over:true}};
@@ -143,8 +145,7 @@ const songHtml=()=>{const s=song();if(!s)return`<h1>작곡</h1><p>코드를 깔�
  return`<div class="top"><select id="songs" aria-label="곡 고르기" style="flex:1">${songs().map(x=>`<option value="${esc(x.id)}" ${x==s?'selected':''}>${esc(x.name)}</option>`).join('')}</select><button data-new>새 곡</button><button data-songset aria-haspopup="dialog">설정</button></div>
  <div class="bars song">${s.bars.map((x,i)=>`<button class="bar" data-bar="${i}" aria-pressed="${i==sel}" aria-label="${i+1}마디 ${x.c.join(' ')}">${bs[i].map(c=>`<b class="${c.fn}">${nice(c.name)}</b>`).join(' ')}${mini(x.n)}</button>`).join('')}</div>
  <div class="row play"><button class="snd" data-splay="all">▶ 처음부터</button><button class="snd" data-splay="bar">▶ ${sel+1}마디</button><button class="snd" data-splay="back">내가 치기</button><button data-score aria-haspopup="dialog">악보</button></div>
- <div class="row" role="group" aria-label="코드를 넣을 자리">${['한 마디','앞 두 박','뒤 두 박'].map((t,i)=>`<button data-slot="${i}" aria-pressed="${slot==i}">${t}</button>`).join('')}<button data-sev aria-pressed="${sev}">7화음</button></div>
- <div class="pal">${diatonic(k,sev).map(c=>pal(k,c)).join('')}</div>${more?`<p><small>조 바깥에서 빌려 온 코드</small></p><div class="pal">${extras(k).map(([d,q])=>pal(k,deg(k,d,q))).join('')}</div>`:'<div class="row"><button data-more>빌려 온 코드 보기</button></div>'}
+ <div class="pal">${diatonic(k,sev).map(c=>pal(k,c)).join('')}</div>${more?`<div class="row" role="group" aria-label="코드를 넣을 자리">${['한 마디','앞 두 박','뒤 두 박'].map((t,i)=>`<button data-slot="${i}" aria-pressed="${slot==i}">${t}</button>`).join('')}<button data-sev aria-pressed="${sev}">7화음</button></div><p><small>조 바깥에서 빌려 온 코드</small></p><div class="pal">${extras(k).map(([d,q])=>pal(k,deg(k,d,q))).join('')}</div>`:'<div class="row"><button data-more>코드 더 보기 (반 마디씩, 7화음, 빌려 온 코드)</button></div>'}
  <div class="grid" role="group" aria-label="${sel+1}마디 가락">${rows.map(m=>`<i${mod(m)==pc(k.root)?' style="font-weight:700"':''}>${nice(nameIn(k,m,bs[sel].flatMap(c=>c.notes)))}</i>${b.n.map((x,c)=>{const ch=bs[sel][split&&c>3?1:0],i=ch.notes.map(pc).includes(mod(m)),on=x==m;return`<button data-n="${m}-${c}" class="${on?'put'+(i?'':' out'):i?'in':''}${c%2==0&&c?' beat':''}" aria-pressed="${on}" aria-label="${c/2+1}박 ${nameIn(k,m)}"></button>`}).join('')}`).join('')}</div>
  <p><small>칠해진 칸이 지금 코드의 음, 굵은 글자가 으뜸음이에요. 세로줄마다 한 박, 한 칸은 반 박이에요. 같은 칸을 다시 누르면 지워져요.</small></p>
  <div role="status">${advice(s,k,bs).map(t=>`<p>${t}</p>`).join('')}</div>
@@ -171,9 +172,9 @@ const neckHtml=()=>{if(nk.q)return`<div class="top"><h1>음 찾기</h1><button d
  ${dk?`<p><b>이 음계에서 나오는 코드</b></p><div class="pal">${cs.map((y,i)=>`<button class="snd ${func(dk,y)}${i==nk.ch?' cur':''}" data-nch="${i}"><b>${nice(y.name)}</b><span>${roman(dk,y)}</span></button>`).join('')}</div>${c?`<p>${nice(c.name)}: ${c.notes.map((n,i)=>`${nice(n)}<small> ${nice(c.degs[i])}</small>`).join(' ')}</p>`:'<p><small>코드를 누르면 지판에서 그 음만 밝게 남아요.</small></p>'}`:''}`};
 const newQ=()=>{const s=1+Math.random()*6|0,m=OPEN[6-s]+(Math.random()*12|0),n=FLAT[mod(m)]=='Gb'?'F#':FLAT[mod(m)],o={n,strs:[s],a:0,b:12,q:`${s}번 줄에서 ${n} 찾기`,got:new Set(),miss:''};o.all=Array.from({length:13},(_,f)=>f).filter(f=>mod(OPEN[6-s]+f)==pc(n)).map(f=>s+'-'+f);return o};
 // ---- 전체, 도움말
-const allHtml=()=>`<h1>전체 카드</h1><p><small>순서대로 보지 않아도 돼요. 이미 아는 것은 건너뛰고 끌리는 곳부터 여세요.</small></p>`+G.map(([t,d],g)=>`<h2>${t}</h2><p><small>${d}</small></p>${K.filter(x=>x.g==g).map(x=>`<button class="item" data-k="${x.id}"><span>${x.title}${known(x)?' ✓':''}</span><small>${x.p&&prog(x).length<7?nice(prog(x).flat().map(c=>c.name).join(' ')):''}</small></button>`).join('')}`).join('')+`<h2>기록 백업</h2><p><small>기록과 내 곡은 이 기기 안에만 있어요. 폰을 바꾸거나 브라우저 데이터를 지우기 전에 백업하세요.</small></p><div class="row"><button data-backup>백업 저장</button><label class="file">백업 불러오기<input type="file" id="restore" accept=".json,application/json"></label></div><p role="status" id="am">${am}</p>`;
+const allHtml=()=>`<h1>전체 카드</h1><p><small>순서대로 보지 않아도 돼요. 기타가 처음이면 맨 위부터, 이미 치고 있다면 ‘반주와 리듬’부터 보면 돼요.</small></p>`+G.map(([t,d],g)=>`<h2>${t}</h2><p><small>${d}</small></p>${K.filter(x=>x.g==g).map(x=>`<button class="item" data-k="${x.id}"><span>${x.title}${known(x)?' ✓':''}</span><small>${x.p&&prog(x).length<7?nice(prog(x).flat().map(c=>c.name).join(' ')):''}</small></button>`).join('')}`).join('')+`<h2>기록 백업</h2><p><small>기록과 내 곡은 이 기기 안에만 있어요. 폰을 바꾸거나 브라우저 데이터를 지우기 전에 백업하세요.</small></p><div class="row"><button data-backup>백업 저장</button><label class="file">백업 불러오기<input type="file" id="restore" accept=".json,application/json"></label></div><p role="status" id="am">${am}</p>`;
 const helpHtml=()=>`<h1>도움말</h1>
-<details open><summary>카드 한 장을 보는 순서</summary><p>1. 위의 진행을 먼저 들어요. 코드를 하나씩 눌러도 소리가 나요.</p><p>2. ‘원리’에서 왜 그렇게 들리는지 보고, ‘손’에서 기타로 잡아요. ‘박자만 두고 내가 치기’를 누르면 네 박을 센 뒤 메트로놈과 베이스만 나와요.</p><p>3. ‘귀’에서 소리만으로 가려 봐요. 듣고 구별할 수 있어야 곡을 쓸 때 골라 쓸 수 있어요.</p><p>4. ‘만들기’에서 내 네 마디를 지어요. 써 본 것만 내 말이 돼요.</p><p>‘익혔어요’를 누른 카드는 잊을 때쯤 새 카드 사이에 다시 나와요.</p></details>
+<details open><summary>카드 한 장을 보는 순서</summary><p>1. 위의 진행을 먼저 들어요. 코드를 하나씩 눌러도 소리가 나요.</p><p>2. ‘알기’에서 한 줄만 읽고, ‘손’에서 기타로 잡아요. 까닭이 궁금할 때만 ‘왜 그런지 보기’를 펼쳐요. ‘박자만 두고 내가 치기’를 누르면 네 박을 센 뒤 메트로놈과 베이스만 나와요.</p><p>3. ‘귀’에서 소리만으로 가려 봐요. 듣고 구별할 수 있어야 곡을 쓸 때 골라 쓸 수 있어요.</p><p>4. ‘만들기’에서 내 네 마디를 지어요. 써 본 것만 내 말이 돼요.</p><p>‘익혔어요’를 누른 카드는 잊을 때쯤 새 카드 사이에 다시 나와요.</p></details>
 <details><summary>색과 역할</summary><p><b class="T">T 토닉, 집</b><br>편안해서 끝맺을 수 있어요.</p><p><b class="S">SD 서브도미넌트, 나들이</b><br>집을 나서서 움직이기 시작해요.</p><p><b class="D">D 도미넌트, 긴장</b><br>집으로 돌아가고 싶어 해요. 으뜸음 바로 아래의 이끔음을 품고 있기 때문이에요.</p></details>
 <details><summary>로마숫자 읽는 법</summary><p>조의 몇 번째 음 위에 쌓은 코드인지 적은 거예요. 큰 글자는 장3화음, 작은 글자는 단3화음이에요.</p><p>♭VII은 장음계의 7도보다 반음 낮은 자리, V7/ii는 ii로 가기 위해 잠깐 빌려 온 V7이라는 뜻이에요. 단조도 장음계를 자로 삼아 ♭III, ♭VI, ♭VII로 적어요.</p></details>
 <details><summary>코드 표와 TAB 읽는 법</summary><p>코드 표는 기타를 세워 놓고 정면에서 본 모습이에요. 왼쪽이 6번 줄(굵은 줄), 점 안의 숫자는 손가락(1 검지, 2 중지, 3 약지, 4 새끼), ×는 치지 않는 줄, ○는 개방현이에요. 왼쪽 숫자는 시작하는 프렛이에요.</p><p>TAB은 맨 위가 1번 줄(가는 줄), 숫자가 프렛이에요. h는 해머온, p는 풀오프예요. 지판 그림도 TAB처럼 1번 줄이 위에 있어요.</p></details>
@@ -235,12 +236,13 @@ app.addEventListener('click',e=>{const q=neckAt(e);if(q){Snd.note(OPEN[6-q.s]+q.
  else if('new'in d){Snd.stop();box.innerHTML=newSheet();box.showModal()}
  else if('songset'in d){Snd.stop();box.innerHTML=songSheet(song());box.showModal()}
  else if('score'in d){Snd.stop();const s=song();box.innerHTML=`<h1>${esc(s.name)}</h1><p><small>${nice(s.k.replace('m',''))}${s.k.endsWith('m')?'단조':'장조'}, 4/4, ♩${s.bpm}</small></p>${tabSvg(tabify(s),barsOf(s))}<div class="dias">${[...new Map(barsOf(s).flat().map(c=>[c.name,c])).values()].map(c=>`<div style="text-align:center"><b>${nice(c.name)}</b>${dia(c.v)}</div>`).join('')}</div><div class="row"><button class="go" data-close>닫기</button></div>`;box.showModal();box.scrollTop=0}
- else if(d.bar){Snd.stop();if(+d.bar!=sel){sel=+d.bar;if(slot==2&&song().bars[sel].c.length<2)slot=0}redraw()}
+ else if(d.bar){Snd.stop();if(+d.bar!=sel){sel=+d.bar;if(song().bars[sel].c.length>1)more=true;if(slot==2&&song().bars[sel].c.length<2)slot=0}redraw()}
  else if(d.splay)playSong(b,d.splay);
  else if(d.slot){slot=+d.slot;redraw()}else if('sev'in d){sev=!sev;redraw()}else if('more'in d){more=true;redraw()}
  else if(d.setCh){const s=song(),y=s.bars[sel],c=d.setCh;y.c=slot==0?[c]:slot==1?[c,y.c.at(-1)]:[y.c[0],c];if(y.c.length>1&&y.c[0]==y.c[1])y.c=[c];touch(s);Snd.chord(shape(c));redraw()}
  else if(d.n){const s=song(),[m,c]=d.n.split('-').map(Number),n=s.bars[sel].n;Snd.stop();if(n[c]==m)n[c]=null;else{n[c]=m;Snd.note(m,1)}touch(s);redraw()}
  else if(d.grow){Snd.stop();const s=song(),st=sel-sel%4;if(d.grow=='cut'){const cut=s.bars.slice(-4);if(cut.some(y=>y.n.some(m=>m!=null))&&!confirm('끝 네 마디의 가락도 함께 지워져요. 뺄까요?'))return;s.bars.length=Math.max(4,s.bars.length-4)}else if(s.bars.length<64)s.bars.push(...(d.grow=='copy'?structuredClone(s.bars.slice(st,st+4)):Array.from({length:4},()=>({c:[parseKey(s.k).root+(s.k.endsWith('m')?'m':'')],n:Array(8).fill(null)}))));touch(s);redraw()}});
+app.addEventListener('toggle',e=>{if(e.target.className=='why')why=e.target.open},true);
 app.addEventListener('change',e=>{const t=e.target;if(t.id=='restore'&&t.files[0])restore(t.files[0]);if(t.id=='songs'){S.sid=t.value;sel=slot=0;local();show()}if(t.id=='kind'){nk.kind=t.value;nk.ch=-1;redraw()}});
 box.addEventListener('input',e=>{if(e.target.id=='sname'){const s=song();s.name=e.target.value.trim()||'이름 없는 곡';touch(s)}});
 box.addEventListener('click',e=>{const b=e.target.closest('button'),d=b?.dataset;if(e.target==box||d&&'close'in d)return box.close();if(!b)return;
