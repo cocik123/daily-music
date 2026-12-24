@@ -22,7 +22,9 @@ for(const x of M.K){const e=m=>err(x.id,m);if(ids.has(x.id))e('번호 중복');i
    if(bars.length)for(const ev of M.readTab(x.tab).ev)if(ev.t%8==0&&!bars[ev.t/8][0].notes.map(M.pc).includes(M.mod(ev.n[0].m)))e(`${ev.t/8+1}마디 첫 음이 코드 밖`)}
   if(x.b){const[s,r]=x.b.split('|'),[root,kind]=s.split(' ');if(!M.SCALE[kind]||!/^\d+-\d+$/.test(r))e('지판 그림');M.scaleNotes(root,kind)}
   if(x.t){const[n,ss,r,q]=x.t.split('|'),[a,b]=r.split('-').map(Number);if(!q)e('찾기 물음');for(const s of ss.split(',')){let ok=0;for(let f=a;f<=b;f++)if(M.mod(M.OPEN[6-s]+f)==M.pc(n))ok++;if(!ok)e(`${s}번 줄에 ${n} 없음`)}}
-  const p=x.ear.split('|');if(p.length<4||p.at(-1).includes('=')||p.slice(1,-1).some(o=>!o.includes('=')))e('귀 문제 꼴');
-  for(const o of p.slice(1,-1)){const r=M.readEar(o.slice(o.indexOf('=')+1),k);if(!M.RHY[r.rhy])e('귀 리듬');for(const c of r.bars.flat())voicing(c.name,c.v,x.id+' 귀')}}catch(z){e(z.message)}}
+  const p=x.ear.split('|');{const snd=p.slice(1,-1).map(o=>o.slice(o.indexOf('=')+1));if(new Set(snd).size!=snd.length)e('소리가 같은 보기')}if(p.length<4||p.at(-1).includes('=')||p.slice(1,-1).some(o=>!o.includes('=')))e('귀 문제 꼴');
+  for(const o of p.slice(1,-1)){const r=M.readEar(o.slice(o.indexOf('=')+1),k);if(!M.RHY[r.rhy])e('귀 리듬');
+   // 보기에 적은 음에서 정말 끝나는지
+   const say=o.match(/^(?:뿌리|\d도) ([A-G][#b]?)=n:/);if(say&&M.mod(r.tab.ev.at(-1).n[0].m)!=M.pc(say[1]))e('보기와 다른 음에서 끝남: '+o);for(const c of r.bars.flat())voicing(c.name,c.v,x.id+' 귀')}}catch(z){e(z.message)}}
 {const n=rd('sw.js').match(/N = (\d+)/)[1];if([...rd('index.html').matchAll(/\?v=(\d+)/g)].some(m=>m[1]!=n))err('sw.js','index.html의 ?v= 번호와 다름')}
 console.log(`${M.G.length}묶음 ${M.K.length}장, 운지 ${voc}개 검사, 문제 ${bad}개`);process.exit(bad?1:0);

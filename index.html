@@ -53,7 +53,7 @@ summary{padding:12px 0;font-size:17px;font-weight:700;cursor:pointer}details{bor
 <main id="app"></main>
 <dialog id="sheet" aria-label="설정"></dialog>
 <nav aria-label="메뉴"><div><button data-v="feed">이어서</button><button data-v="song">작곡</button><button data-v="neck">지판</button><button data-v="all">전체</button><button data-v="help">도움말</button></div></nav>
-<script src="theory.js?v=1"></script><script src="audio.js?v=1"></script><script src="data.js?v=1"></script>
+<script src="theory.js?v=2"></script><script src="audio.js?v=2"></script><script src="data.js?v=2"></script>
 <script>{
 const $=i=>document.getElementById(i),app=$('app'),box=$('sheet'),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -191,7 +191,8 @@ const show=()=>{Snd.stop();draw();scrollTo(0,0)};
 const redraw=()=>{const y=scrollY;draw();scrollTo(0,y)};
 // ---- 소리와 화면 맞추기
 let btn=null;const lit=q=>{for(const e of document.querySelectorAll('.on'))e.classList.remove('on');q&&document.querySelector(q)?.classList.add('on')};
-const start=(b,o)=>{if(btn&&btn==b&&Snd.playing()){Snd.stop();return}Snd.stop();btn=b;const old=b.innerHTML;b.textContent='■ 멈춤';Snd.play({...o,end:()=>{b.innerHTML=old;btn=null;lit();for(const e of document.querySelectorAll('.hit'))e.classList.remove('hit')},at:(u,n)=>{if(u)lit(view=='song'?`[data-bar="${u[0]+(o.off||0)}"]`:`[data-ch="${u[0]}-${u[1]}"]`);if(n!=null){for(const e of document.querySelectorAll('.hit'))e.classList.remove('hit');for(const e of document.querySelectorAll(`[data-ti="${n}"]`))e.classList.add('hit')}}})};
+// quiet: 귀 문제처럼 화면 위의 진행과 다른 소리를 낼 때. 위의 악보를 켜면 엉뚱한 음이 켜지거나 답이 드러난다
+const start=(b,o)=>{if(btn&&btn==b&&Snd.playing()){Snd.stop();return}Snd.stop();btn=b;const old=b.innerHTML;b.textContent='■ 멈춤';Snd.play({...o,end:()=>{b.innerHTML=old;btn=null;lit();for(const e of document.querySelectorAll('.hit'))e.classList.remove('hit')},at:(u,n)=>{if(o.quiet)return;if(u)lit(view=='song'?`[data-bar="${u[0]+(o.off||0)}"]`:`[data-ch="${u[0]}-${u[1]}"]`);if(n!=null){for(const e of document.querySelectorAll('.hit'))e.classList.remove('hit');for(const e of document.querySelectorAll(`[data-ti="${n}"]`))e.classList.add('hit')}}})};
 const rh=r=>({rhy:RHY[r][1],swing:r=='shuf'});
 const playCard=(b,back)=>{const x=cur();start(b,{bars:prog(x),tab:tabOf(x),bpm:tempo(x),...rh(rhy||x.r),back,loop:back})};
 const playSong=(b,how)=>{const s=song(),one=how=='bar',bs=barsOf(s),t=one?tabify(s,sel,sel+1):tabify(s);start(b,{bars:one?[bs[sel]]:bs,tab:t.ev.length?t:null,full:true,bpm:s.bpm,...rh(s.r),back:how=='back',loop:how=='back',off:one?sel:0})};
@@ -214,7 +215,7 @@ app.addEventListener('click',e=>{const q=neckAt(e);if(q){Snd.note(OPEN[6-q.s]+q.
  else if('play'in d)playCard(b,false);else if('back'in d)playCard(b,true);
  else if('set'in d){Snd.stop();box.innerHTML=setSheet(x);box.showModal()}
  else if(d.pane){pane=+d.pane;for(const y of app.querySelectorAll('[data-pane]'))y.setAttribute('aria-pressed',y==b);$('panel').innerHTML=panel(x)}
- else if(d.ear){const o=readEar(earOf(x).o[d.ear][1],parseKey(x.k));start(b,{bars:o.bars,tab:o.tab,bpm:o.bars.length>4?132:o.tab?84:104,...rh(o.rhy)})}
+ else if(d.ear){const o=readEar(earOf(x).o[d.ear][1],parseKey(x.k));start(b,{quiet:true,bars:o.bars,tab:o.tab,bpm:o.bars.length>4?132:o.tab?84:104,...rh(o.rhy)})}
  else if(d.ans){Snd.stop();ear.a=+d.ans;$('panel').innerHTML=panel(x);app.querySelector('.res').scrollIntoView({block:'nearest'})}
  else if('again'in d){Snd.stop();ear=null;$('panel').innerHTML=panel(x);app.querySelector('[data-ear]').click()}
  else if('make'in d){const o=songs().find(s=>s.from==x.id);if(o){S.sid=o.id;local()}else make(x.title,x.k,x.mp||x.p||'C | F | G | C',x.bpm,x.tab&&x.r=='hold'?'arp':x.r,x.id);sel=slot=0;view='song';show()}

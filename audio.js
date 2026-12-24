@@ -11,7 +11,8 @@ const make=m=>{if(bufs[m])return bufs[m];const sr=cx.sampleRate,f=440*2**((m-69)
  for(let i=0;i<len;i++){const e=i<L+pk?(i<L?ex[i]:0)-(i>=pk?ex[i-pk]||0:0):0,z=i>=L?y[i-L]:0,a=g*((1-w)*z+w*prev);prev=z;ap=C*a+x1-C*ap;x1=a;y[i]=e+ap}
  for(let i=0;i<len;i++)top=Math.max(top,Math.abs(y[i]));const fade=sr*.3;for(let i=0;i<len;i++)y[i]*=.8/top*Math.min(1,(len-i)/fade);return bufs[m]=b};
 // 같은 줄을 다시 치면 앞소리는 끊긴다. 실제 줄도 하나뿐이기 때문이다
-const pluck=(m,s,t,vel=.6)=>{const o=cx.createBufferSource(),g=cx.createGain();o.buffer=make(m);g.gain.value=vel;o.connect(g).connect(out);if(ring[s])mute(ring[s],t);ring[s]={g};o.start(t);o.onended=()=>g.disconnect()};
+// soft: 해머온과 풀오프. 줄을 새로 퉁기지 않으니 날카로운 첫소리를 건너뛰고 스며들듯 시작한다
+const pluck=(m,s,t,vel=.6,soft)=>{const o=cx.createBufferSource(),g=cx.createGain();o.buffer=make(m);if(soft){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.02)}else g.gain.value=vel;o.connect(g).connect(out);if(ring[s])mute(ring[s],t);ring[s]={g};o.start(t,soft?.09:0);o.onended=()=>g.disconnect()};
 const mute=(r,t)=>{r.g.gain.setTargetAtTime(0,t,.012)};
 const click=(t,hi)=>{const o=cx.createOscillator(),g=cx.createGain();o.frequency.value=hi?1600:1100;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(cx.destination);o.start(t);o.stop(t+.06)};
 const hush=()=>{if(cx)for(const s in ring){mute(ring[s],cx.currentTime);delete ring[s]}};
@@ -38,7 +39,7 @@ const play=({bars=[],tab,bpm=80,rhy='D-------',swing,loop,back,full,at,end})=>{s
    const e=ev[i],t=base+when(e.t);if(t>now+.18)break;i++;const T=Math.max(t,now);
    if(e.ui)q.push([t,e.ui,null]);if(e.st)strum(e.st,T,e.up,e.vel);if(e.one)pluck(...e.one,T,e.vel);if('click'in e)click(T,e.click);
    if(e.bass){const l=e.bass.f.map((f,s)=>f==null?null:[OPEN[s]+f,6-s]).filter(Boolean);pluck(...l[e.alt?1:0],T,e.vel)}
-   if(e.tab){if(!back)for(const n of e.tab.n)pluck(n.m,tab.over?10+n.s:n.s,T,n.k?.5:.75);q.push([t,null,e.ti])}}
+   if(e.tab){if(!back)for(const n of e.tab.n)pluck(n.m,tab.over?10+n.s:n.s,T,n.k?.6:.75,!!n.k);q.push([t,null,e.ti])}}
   while(q.length&&q[0][0]<=now){const[,u,n]=q.shift();at?.(u,n)}};
  r.id=setInterval(tick,25);tick()};
 return{play,stop,init,playing:()=>!!run,chord:v=>{stop();init();strum(v,cx.currentTime+.02)},note:(m,s=1)=>{stop();init();pluck(m,s,cx.currentTime+.01,.8)}}})();

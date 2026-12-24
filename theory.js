@@ -54,7 +54,7 @@ Asus4 x02230/x01240
 Asus2 x02200/x01200
 Esus4 022200/023400
 Cadd9 x32030/x21030
-G/B x20003/x10004
+G/B x20003/x20004
 C/G 332010/342010
 C/E 032010/032010
 D/F# 2x0232/1x0243
@@ -79,5 +79,5 @@ const SHARP=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FLAT=['C','Db
 // 미디 번호를 그 조의 철자로 읽는다
 const nameIn=(k,m,extra=[])=>{const p=mod(m);return[...scaleNotes(k.root,k.min?'minor':'major'),...extra].find(n=>pc(n)==p)||(/b|^F$/.test(k.root)||k.min&&/^[CDFG]$/.test(k.root)?FLAT:SHARP)[p]};
 // 리듬: 한 마디 8칸. D 내려치기, U 올려치기, B 베이스 줄만, 숫자는 그 줄만, > 다음 코드를 반 박 먼저, - 울리게 둔다
-const RHY={hold:['한 번씩','D-------'],four:['네 박 내려치기','D-D-D-D-'],pop:['8비트 스트로크','D-DU-UDU'],arp:['아르페지오','B3231323'],bal:['베이스와 스트로크','B-DUB-DU'],push:['당겨 치기','--DU-UD>'],shuf:['셔플','D-DUD-DU']};
+const RHY={hold:['한 번씩','D-------'],four:['네 박 내려치기','D-D-D-D-'],pop:['8비트 스트로크','D-DU-UDU'],arp:['아르페지오','B3231323'],bal:['베이스와 스트로크','B-DUB-DU'],push:['당겨 치기','--DU-UD>'],even:['고른 8비트','D-DUD-DU'],shuf:['셔플','D-DUD-DU']};
 if(typeof module!='undefined')module.exports={LET,OPEN,mod,pc,spell,noteAt,degOf,degSemi,QUAL,parseChord,nice,SCALE,parseKey,scaleNotes,diatonic,roman,func,LIB,FORM,movable,shape,readV,readBars,readTab,nameIn,RHY};
