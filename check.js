@@ -1,6 +1,6 @@
 // 자료 검사: node check.js. 운지가 코드와 맞는지, 가락의 박자가 마디와 맞는지를 계산으로 확인한다.
 const fs=require('fs'),rd=f=>fs.readFileSync(__dirname+'/'+f,'utf8');
-const M=new Function(rd('theory.js').replace(/if\(typeof module.*/,'')+rd('data.js').replace(/if\(typeof module.*/,'')+';return{OPEN,mod,pc,parseChord,parseKey,LIB,FORM,movable,readV,readBars,readTab,RHY,SCALE,scaleNotes,G,K,NOTE,readEar}')();
+const M=new Function(rd('theory.js').replace(/if\(typeof module.*/,'')+rd('data.js').replace(/if\(typeof module.*/,'')+rd('core.js')+';return{OPEN,mod,pc,parseChord,parseKey,LIB,FORM,movable,readV,readBars,readTab,RHY,SCALE,scaleNotes,G,K,NOTE,readEar,shape}')();
 let bad=0,voc=0;const err=(w,m)=>{bad++;console.log(w,m)};
 // 운지: 코드 밖의 음이 없고, 뿌리(또는 정한 베이스)가 가장 낮고, 3도와 7도가 빠지지 않고, 실제로 잡을 수 있는지
 const voicing=(name,v,w)=>{voc++;const c=M.parseChord(name),pcs=c.notes.map(M.pc),b=c.bass&&M.pc(c.bass),s=v.f.map((f,i)=>f==null?null:M.mod(M.OPEN[i]+f)).filter(x=>x!=null),say=m=>err(w,`${name} [${v.f.map(f=>f??'x')}] ${m}`);
@@ -15,6 +15,12 @@ for(const[n,t]of Object.entries(M.LIB))voicing(n,M.readV(t),'기본');
 for(const s of[5,6])for(const q in M.FORM[s])for(const r of['C','F#','Bb','E','A'])voicing(r+q,M.movable(r,q,s),s+'번 줄 폼');
 const ids=new Set();
 for(const x of M.K){const e=m=>err(x.id,m);if(ids.has(x.id))e('번호 중복');ids.add(x.id);
+ 
+ if(x.core){for(const f of['z','a','fig','w','gt'])if(!x[f]?.length)e(f+' 없음');if(!x.ask==!x.ear)e('물음은 하나만');if(x.z.length>75)e('한 문장이 김');
+  for(const r of x.rows){if(r.n.some(Number.isNaN))e('그림 '+r.name);if(Math.max(...r.n)-Math.min(...r.n)>16)e('그림이 넓음');if(r.chord){const a=M.parseChord(r.chord).notes.map(M.pc).sort().join(),b=[...new Set(r.n.map(n=>M.mod(n)))].sort().join();if(a!=b)e(`그림의 음이 ${r.chord}와 다름`)}}
+  if(x.ask){const o=x.ask.split('|');if(o.length<4||o.slice(1,-1).filter(t=>t[0]=='*').length!=1)e('정답은 하나')}
+  try{for(const c of(x.gc||'').split(' ').filter(Boolean))M.shape(c);if(x.mp)M.readBars(x.mp,M.parseKey('C'));if(x.ear)for(const o of x.ear.split('|').slice(1,-1))M.readEar(o.slice(o.indexOf('=')+1),M.parseKey('C'))}catch(z){e(z.message)}
+  if(x.note&&!M.NOTE[x.note])e('노션 번호');continue}
  for(const f of['k','a','z','e','m','ear'])if(!x[f])e(f+' 없음');if(!x.w.length||!x.h.length)e('설명 없음');if(!x.p&&!x.tab)e('소리 없음');if((x.z||'').length>75)e('쉬운 한 줄이 김');if(!M.RHY[x.r])e('리듬 '+x.r);if(x.note&&!M.NOTE[x.note])e('노션 번호');
  try{const k=M.parseKey(x.k),bars=x.p?M.readBars(x.p,k):[];for(const c of bars.flat())voicing(c.name,c.v,x.id);
   for(const c of M.readBars(x.mp||x.p||'C | F | G | C',k).flat())voicing(c.name,c.v,x.id+' 만들기');

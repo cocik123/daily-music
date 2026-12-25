@@ -1,9 +1,9 @@
 // 화면, 학습 자료를 폰에 저장해 두어 인터넷 없이도, 신호가 약해도 바로 열리게 한다.
 // 고칠 때마다 이 번호와 index.html의 ?v= 번호를 함께 올린다(check.js가 같은지 검사한다).
-const N = 3, V = "cadence-v" + N;
+const N = 4, V = "cadence-v" + N;
 // 저장본은 설치할 때 한꺼번에 받은 한 벌만 쓴다. 화면만 새것이고 자료는 옛것인 짝이 생기지 않게 하려는 것이다.
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png",
-  ...["theory", "audio", "data"].map(f => `./${f}.js?v=${N}`)];
+  ...["theory", "audio", "data", "core"].map(f => `./${f}.js?v=${N}`)];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" }))))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("cadence-") && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));

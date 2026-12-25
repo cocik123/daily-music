@@ -39,7 +39,7 @@ const play=({bars=[],tab,bpm=80,rhy='D-------',swing,loop,back,full,at,end})=>{s
    const e=ev[i],t=base+when(e.t);if(t>now+.18)break;i++;const T=Math.max(t,now);
    if(e.ui)q.push([t,e.ui,null]);if(e.st)strum(e.st,T,e.up,e.vel);if(e.one)pluck(...e.one,T,e.vel);if('click'in e)click(T,e.click);
    if(e.bass){const l=e.bass.f.map((f,s)=>f==null?null:[OPEN[s]+f,6-s]).filter(Boolean);pluck(...l[e.alt?1:0],T,e.vel)}
-   if(e.tab){if(!back)for(const n of e.tab.n)pluck(n.m,tab.over?10+n.s:n.s,T,n.k?.6:.75,!!n.k);q.push([t,null,e.ti])}}
+   if(e.tab){if(e.tab.cut)for(const s in ring)mute(ring[s],T);if(!back)for(const n of e.tab.n)pluck(n.m,tab.over?10+n.s:n.s,T,n.k?.6:.75,!!n.k);q.push([t,null,e.ti])}}
   while(q.length&&q[0][0]<=now){const[,u,n]=q.shift();at?.(u,n)}};
  r.id=setInterval(tick,25);tick()};
 return{play,stop,init,playing:()=>!!run,chord:v=>{stop();init();strum(v,cx.currentTime+.02)},note:(m,s=1)=>{stop();init();pluck(m,s,cx.currentTime+.01,.8)}}})();
